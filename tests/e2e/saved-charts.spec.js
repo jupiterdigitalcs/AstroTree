@@ -10,11 +10,11 @@ import { test, expect, openSheet } from './fixtures.js'
 
 async function addOneMember(page, name) {
   const onboarding = page.locator('.cosmic-onboarding')
-  await onboarding.getByPlaceholder('Name').fill(name)
+  await onboarding.getByPlaceholder('e.g. Alex Rivera').fill(name)
   await onboarding.getByPlaceholder('MM').fill('06')
   await onboarding.getByPlaceholder('DD').fill('15')
   await onboarding.getByPlaceholder('YYYY').fill('1990')
-  await onboarding.getByRole('button', { name: /add to chart/i }).click()
+  await onboarding.getByRole('button', { name: /^start .*chart/i }).click()
   await expect(page.locator('.astro-node').filter({ hasText: name }))
     .toBeVisible({ timeout: 10_000 })
 }

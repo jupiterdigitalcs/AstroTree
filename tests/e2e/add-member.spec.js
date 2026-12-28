@@ -21,14 +21,14 @@ test.describe('add member (cosmic onboarding)', () => {
     const onboarding = page.locator('.cosmic-onboarding')
     await expect(onboarding).toBeVisible({ timeout: 10_000 })
 
-    await onboarding.getByPlaceholder('Name').fill('Test Person')
+    await onboarding.getByPlaceholder('e.g. Alex Rivera').fill('Test Person')
     await onboarding.getByPlaceholder('MM').fill('06')
     await onboarding.getByPlaceholder('DD').fill('15')
     await onboarding.getByPlaceholder('YYYY').fill('1990')
 
     // Wait for the submit button to become enabled (state propagation can lag
     // a tick after the last fill — the disabled attribute is the canonical signal)
-    const submit = onboarding.getByRole('button', { name: /add to chart/i })
+    const submit = onboarding.getByRole('button', { name: /^start .*chart/i })
     await expect(submit).toBeEnabled({ timeout: 5_000 })
     await submit.click()
 

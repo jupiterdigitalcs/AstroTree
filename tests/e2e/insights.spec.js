@@ -12,7 +12,7 @@ import { test, expect, asPremium, visible } from './fixtures.js'
 async function loadDemoAndOpenInsights(page) {
   await page.goto('/')
   await page.locator('.cosmic-onboarding')
-    .getByRole('button', { name: /family tree/i })
+    .getByRole('button', { name: /the andersons/i })
     .click()
   await expect(page.locator('.astro-node').first()).toBeVisible({ timeout: 10_000 })
 

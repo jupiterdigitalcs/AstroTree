@@ -10,7 +10,7 @@ test.describe('paywall (free tier — default mocks)', () => {
   test('demo loads and FloatingPills shows lock on Zodiac + Tables', async ({ page }) => {
     await page.goto('/')
     await page.locator('.cosmic-onboarding')
-      .getByRole('button', { name: /family tree/i })
+      .getByRole('button', { name: /the andersons/i })
       .click()
     await expect(page.locator('.astro-node').first()).toBeVisible({ timeout: 10_000 })
 
@@ -29,7 +29,7 @@ test.describe('paywall (free tier — default mocks)', () => {
   test('clicking locked Zodiac pill shows LockedOverlay', async ({ page }) => {
     await page.goto('/')
     await page.locator('.cosmic-onboarding')
-      .getByRole('button', { name: /family tree/i })
+      .getByRole('button', { name: /the andersons/i })
       .click()
     await expect(page.locator('.astro-node').first()).toBeVisible({ timeout: 10_000 })
 
@@ -41,7 +41,7 @@ test.describe('paywall (free tier — default mocks)', () => {
   test('LockedOverlay has Unlock Celestial CTA', async ({ page }) => {
     await page.goto('/')
     await page.locator('.cosmic-onboarding')
-      .getByRole('button', { name: /family tree/i })
+      .getByRole('button', { name: /the andersons/i })
       .click()
     await expect(page.locator('.astro-node').first()).toBeVisible({ timeout: 10_000 })
 
@@ -59,7 +59,7 @@ test.describe('paywall (fail-closed when server config is missing)', () => {
     await asFreeWithEmptyConfig(page)
     await page.goto('/')
     await page.locator('.cosmic-onboarding')
-      .getByRole('button', { name: /family tree/i })
+      .getByRole('button', { name: /the andersons/i })
       .click()
     await expect(page.locator('.astro-node').first()).toBeVisible({ timeout: 10_000 })
 
@@ -74,7 +74,7 @@ test.describe('paywall (fail-closed when server config is missing)', () => {
     await asFreeWithEmptyConfig(page)
     await page.goto('/')
     await page.locator('.cosmic-onboarding')
-      .getByRole('button', { name: /family tree/i })
+      .getByRole('button', { name: /the andersons/i })
       .click()
     await expect(page.locator('.astro-node').first()).toBeVisible({ timeout: 10_000 })
 
@@ -88,7 +88,7 @@ test.describe('paywall (premium — overridden mocks)', () => {
     await asPremium(page)
     await page.goto('/')
     await page.locator('.cosmic-onboarding')
-      .getByRole('button', { name: /family tree/i })
+      .getByRole('button', { name: /the andersons/i })
       .click()
     await expect(page.locator('.astro-node').first()).toBeVisible({ timeout: 10_000 })
 
@@ -103,7 +103,7 @@ test.describe('paywall (premium — overridden mocks)', () => {
     await asPremium(page)
     await page.goto('/')
     await page.locator('.cosmic-onboarding')
-      .getByRole('button', { name: /family tree/i })
+      .getByRole('button', { name: /the andersons/i })
       .click()
     await expect(page.locator('.astro-node').first()).toBeVisible({ timeout: 10_000 })
 
