@@ -16,11 +16,43 @@
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		7EFFEFC717AED3E4A39984D0 /* WidgetBridgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CE8F3C7104B1CB3DBF33F19 /* WidgetBridgePlugin.swift */; };
+		8E102B7501844A366990DDE5 /* AstroDigWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE630061F7ADF1311B4B6C2B /* AstroDigWidget.swift */; };
+		9CC870C1514D0614D32059F9 /* AppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 342D702443B5BB1055F53853 /* AppViewController.swift */; };
+		9CE0DF3024EFDCDFFF5ECE37 /* AstroDigWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 84C15CFF5555A04A90A02F2A /* AstroDigWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CC110002FECC2B4000F21884 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CC110001FECC2C2000F21884 /* PrivacyInfo.xcprivacy */; };
+		FF91ECA92DC9AE9C452FACE2 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EF511A0840F7905DA62EFB15 /* Foundation.framework */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		732AC6E1D77EDC428B083C33 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4F2683E1F21BF0CC393F5987;
+			remoteInfo = AstroDigWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		839C7C42FFA27F933416280F /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				9CE0DF3024EFDCDFFF5ECE37 /* AstroDigWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		342D702443B5BB1055F53853 /* AppViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppViewController.swift; sourceTree = "<group>"; };
+		37222FAEE8EB7188FEE4203E /* AstroDigWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = AstroDigWidget.entitlements; sourceTree = "<group>"; };
+		3B968588C66938D747128B21 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		4D327DFC2FECC2B400F21883 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		4D327DFE2FECC2C200F21883 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
@@ -31,11 +63,23 @@
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		84C15CFF5555A04A90A02F2A /* AstroDigWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AstroDigWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		9CE8F3C7104B1CB3DBF33F19 /* WidgetBridgePlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetBridgePlugin.swift; sourceTree = "<group>"; };
 		CC110001FECC2C2000F21884 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		CE630061F7ADF1311B4B6C2B /* AstroDigWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AstroDigWidget.swift; sourceTree = "<group>"; };
+		EF511A0840F7905DA62EFB15 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		4852B4E050A489B643CE83BC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FF91ECA92DC9AE9C452FACE2 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3011FED79650016851F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -48,10 +92,19 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		2EEDFE4E42032E62E188F084 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				EF511A0840F7905DA62EFB15 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
 		4D327DFB2FECC2B400F21883 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
 				4D327DFC2FECC2B400F21883 /* StoreKit.framework */,
+				2EEDFE4E42032E62E188F084 /* iOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -63,6 +116,7 @@
 				504EC3061FED79650016851F /* App */,
 				4D327DFB2FECC2B400F21883 /* Frameworks */,
 				504EC3051FED79650016851F /* Products */,
+				A08730F8954B36B17EC06C85 /* AstroDigWidget */,
 			);
 			sourceTree = "<group>";
 		};
@@ -70,6 +124,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				84C15CFF5555A04A90A02F2A /* AstroDigWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -87,13 +142,43 @@
 				CC110001FECC2C2000F21884 /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				342D702443B5BB1055F53853 /* AppViewController.swift */,
+				9CE8F3C7104B1CB3DBF33F19 /* WidgetBridgePlugin.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		A08730F8954B36B17EC06C85 /* AstroDigWidget */ = {
+			isa = PBXGroup;
+			children = (
+				CE630061F7ADF1311B4B6C2B /* AstroDigWidget.swift */,
+				3B968588C66938D747128B21 /* Info.plist */,
+				37222FAEE8EB7188FEE4203E /* AstroDigWidget.entitlements */,
+			);
+			name = AstroDigWidget;
+			path = AstroDigWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		4F2683E1F21BF0CC393F5987 /* AstroDigWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E9F33EA327F8144CB817C6E7 /* Build configuration list for PBXNativeTarget "AstroDigWidgetExtension" */;
+			buildPhases = (
+				2E03A705556F58726C870679 /* Sources */,
+				4852B4E050A489B643CE83BC /* Frameworks */,
+				21AF0FEEBF0F4EA8DE31DA33 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AstroDigWidgetExtension;
+			productName = AstroDigWidgetExtension;
+			productReference = 84C15CFF5555A04A90A02F2A /* AstroDigWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		504EC3031FED79650016851F /* App */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "App" */;
@@ -101,10 +186,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				839C7C42FFA27F933416280F /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				8604C250EE4DE712F93610B6 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -147,11 +234,19 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				4F2683E1F21BF0CC393F5987 /* AstroDigWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		21AF0FEEBF0F4EA8DE31DA33 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3021FED79650016851F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -169,15 +264,34 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		2E03A705556F58726C870679 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8E102B7501844A366990DDE5 /* AstroDigWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3001FED79650016851F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				9CC870C1514D0614D32059F9 /* AppViewController.swift in Sources */,
+				7EFFEFC717AED3E4A39984D0 /* WidgetBridgePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8604C250EE4DE712F93610B6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AstroDigWidgetExtension;
+			target = 4F2683E1F21BF0CC393F5987 /* AstroDigWidgetExtension */;
+			targetProxy = 732AC6E1D77EDC428B083C33 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -356,6 +470,61 @@
 			};
 			name = Release;
 		};
+		98B1E46D36D3093B7E951AE0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = AstroDigWidget/AstroDigWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = XTC2NB6CTW;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AstroDigWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AstroDig;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jupiterdigital.astrodigios.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		9E03C3EB340678A5C33165C3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = AstroDigWidget/AstroDigWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = XTC2NB6CTW;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AstroDigWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AstroDig;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jupiterdigital.astrodigios.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -373,6 +542,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E9F33EA327F8144CB817C6E7 /* Build configuration list for PBXNativeTarget "AstroDigWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9E03C3EB340678A5C33165C3 /* Release */,
+				98B1E46D36D3093B7E951AE0 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

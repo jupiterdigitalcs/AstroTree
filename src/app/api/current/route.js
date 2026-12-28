@@ -40,13 +40,15 @@ function calcAge(birthdate) {
  * Body: {
  *   members: [
  *     { id, name, birthdate: 'YYYY-MM-DD', birthTime?: 'HH:MM', birthTimezone?: string }
- *   ]
+ *   ],
+ *   days?: number   // 1-7; when > 1, adds a compact per-day `forecast` array
  * }
  *
  * Returns: {
  *   date:            'YYYY-MM-DD',
  *   memberTransits:  { [id]: Transit[] },
- *   groupAnalysis:   GroupAnalysis
+ *   groupAnalysis:   GroupAnalysis,
+ *   forecast?:       [{ date, mood, topNatalPlanet }]  // iOS widget feed
  * }
  */
 export async function POST(request) {
@@ -185,10 +187,42 @@ export async function POST(request) {
     groupAnalysis.babyMoods  = babyMoods
     groupAnalysis.memberAges = memberAges
 
+    // Compact per-day forecast for the iOS home screen widget. Slow transits
+    // only (no quick hits, no baby moods) — just enough to derive a mood word
+    // and headline per day. All local math, so extra days are cheap.
+    const days = Math.min(Math.max(parseInt(body?.days, 10) || 1, 1), 7)
+    let forecast
+    if (days > 1) {
+      const compactMood = m => ({
+        expansion:  m.expansion,
+        pressure:   m.pressure,
+        applying:   m.applying,
+        separating: m.separating,
+        retrograde: m.retrograde,
+        total:      m.total,
+      })
+      forecast = [{
+        date:           todayStr,
+        mood:           compactMood(groupAnalysis.mood),
+        topNatalPlanet: groupAnalysis.natalTargets[0]?.planet ?? null,
+      }]
+      for (let i = 1; i < days; i++) {
+        const day = new Date(today)
+        day.setDate(day.getDate() + i)
+        const dayAnalysis = analyzeGroupTransits(calcGroupTransits(olderMembers, day), memberNames)
+        forecast.push({
+          date:           day.toISOString().split('T')[0],
+          mood:           compactMood(dayAnalysis.mood),
+          topNatalPlanet: dayAnalysis.natalTargets[0]?.planet ?? null,
+        })
+      }
+    }
+
     return NextResponse.json({
-      date:           today.toISOString().split('T')[0],
+      date:           todayStr,
       memberTransits,
       groupAnalysis,
+      ...(forecast ? { forecast } : {}),
     })
   } catch (err) {
     console.error('[/api/current] Error:', err)
