@@ -1,6 +1,6 @@
 'use client'
 
-import { useState }     from 'react'
+import { useEffect, useRef, useState } from 'react'
 import JourneyEntry     from './JourneyEntry.jsx'
 import TransitRiver     from './TransitRiver.jsx'
 import { apiUrl } from '../../utils/apiBase.js'
@@ -11,6 +11,26 @@ export default function JourneyPage() {
   const [hasBirthTime, setHasBirthTime] = useState(false)
   const [person,      setPerson]      = useState(null)
   const [error,       setError]       = useState(null)
+  const autoStarted = useRef(false)
+
+  // Arrivals from The Hour carry birthdate/birthTime params — start the
+  // journey directly instead of landing them on a prefilled entry form
+  useEffect(() => {
+    if (autoStarted.current) return
+    const params    = new URLSearchParams(window.location.search)
+    const birthdate = params.get('birthdate')
+    const birthTime = params.get('birthTime')
+    if (!birthdate || !/^\d{4}-\d{2}-\d{2}$/.test(birthdate)) return
+    autoStarted.current = true
+    const hasTime = !!birthTime && /^\d{2}:\d{2}$/.test(birthTime)
+    handleSubmit({
+      name:          null,
+      birthdate,
+      birthTime:     hasTime ? birthTime : null,
+      birthTimezone: hasTime ? Intl.DateTimeFormat().resolvedOptions().timeZone : null,
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   async function handleSubmit(personData) {
     setPerson(personData)

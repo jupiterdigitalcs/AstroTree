@@ -27,6 +27,10 @@ export default function HourQuestions({ prep, error, onComplete, onReset }) {
     advance([...answers, { kind: 'moon', boundaryMinute: question.boundaryMinute, side }])
   }
 
+  function answerYear(response) {
+    advance([...answers, { kind: question.kind, year: question.year, response }])
+  }
+
   function finishWithEvents(events) {
     onComplete({ answers, events })
   }
@@ -51,6 +55,11 @@ export default function HourQuestions({ prep, error, onComplete, onReset }) {
         )}
 
         {error && <p className="hour-error">{error}</p>}
+
+        {/* Keyed by question so buttons remount per step — otherwise mobile
+            Safari carries the tapped button's hover/focus highlight onto the
+            same-position button of the next question */}
+        <div key={question.id} className="hour-question-body">
 
         <h2 className="hour-question-prompt">{question.prompt}</h2>
 
@@ -91,9 +100,26 @@ export default function HourQuestions({ prep, error, onComplete, onReset }) {
           </div>
         )}
 
+        {(question.kind === 'yearCheck' || question.kind === 'periodCheck') && (
+          <div className="hour-question-options">
+            {question.options.map(o => (
+              <button
+                key={o.value}
+                type="button"
+                className={o.value === 'skip' ? 'hour-option-btn hour-option-btn--skip' : 'hour-option-btn'}
+                onClick={() => answerYear(o.value)}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {question.kind === 'events' && (
           <LifeEventsStep onDone={finishWithEvents} />
         )}
+
+        </div>
 
         <button type="button" className="hour-questions-reset" onClick={onReset}>
           Start over

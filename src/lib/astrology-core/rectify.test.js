@@ -12,6 +12,19 @@ import {
   detectMoonBoundary,
   applyAnswer,
   leakageTrust,
+  blendTrustFor,
+  BLEND_FLOOR,
+  binYearHit,
+  applyYearCheck,
+  binProgMoonHit,
+  applyPeriodCheck,
+  applyPeriodChoice,
+  pickPeriodTriple,
+  PERIOD_CHOICE_FACTORS,
+  pickDiscriminatingYears,
+  YEAR_CHECK_FACTORS,
+  PERIOD_CHECK_FACTORS,
+  PROG_MOON_ORB,
   scoreLifeEvents,
   normalizeWeights,
   extractWindow,
@@ -177,6 +190,34 @@ describe('leakageTrust and sun-sign discounting', () => {
   })
 })
 
+describe('blend discount (planet near the ASC)', () => {
+  it('maps separation to trust: exact conjunction hits the floor, 8°+ is full trust', () => {
+    expect(blendTrustFor(0)).toBe(BLEND_FLOOR)
+    expect(blendTrustFor(4)).toBeCloseTo(0.75)
+    expect(blendTrustFor(8)).toBe(1)
+    expect(blendTrustFor(20)).toBe(1)
+  })
+
+  it('softens fit answers only on blended bins', () => {
+    const bins = makeBins({ count: 10, ascStart: 0, ascStep: 1 }) // all Aries
+    bins[0].blendTrust = 0.5
+    const after = applyAnswer(bins, { kind: 'risingFit', sign: 'Aries', response: 'yes' })
+    expect(after[0].weight).toBeCloseTo(1.5)  // 1 + (2 − 1) × 0.5
+    expect(after[5].weight).toBeCloseTo(2.0)  // clean horizon, full trust
+    const denied = applyAnswer(bins, { kind: 'risingFit', sign: 'Aries', response: 'no' })
+    expect(denied[0].weight).toBeCloseTo(0.4 ** 0.5) // rejection also softened
+    expect(denied[5].weight).toBeCloseTo(0.4)
+  })
+
+  it('stacks with the sun-sign discount', () => {
+    const bins = makeBins({ count: 2, ascStart: 0, ascStep: 1 })
+    bins[0].blendTrust = 0.5
+    const after = applyAnswer(bins, { kind: 'risingFit', sign: 'Aries', response: 'yes' }, { sunSign: 'Aries' })
+    expect(after[0].weight).toBeCloseTo(1.25) // 1 + 1 × 0.5 × 0.5
+    expect(after[1].weight).toBeCloseTo(1.5)  // sun discount only
+  })
+})
+
 describe('scoreLifeEvents', () => {
   it('boosts bins whose ASC receives a tight transit', () => {
     // Bin 0 has ascLon 100; Saturn at 100 = exact conjunction
@@ -197,6 +238,117 @@ describe('scoreLifeEvents', () => {
   it('is a no-op with no events', () => {
     const bins = makeBins({ count: 3 })
     expect(scoreLifeEvents(bins, []).every(b => b.weight === 1)).toBe(true)
+  })
+})
+
+describe('year checks (go deeper)', () => {
+  const bin = (ascLon, mcLon) => ({ startMinute: 0, ascLon, mcLon, moonLon: 0, weight: 1 })
+
+  it('detects hard aspects to either angle within the tight orb', () => {
+    expect(binYearHit(bin(100, 10), [101])).toBe(true)    // conjunction to ASC
+    expect(binYearHit(bin(100, 10), [190.5])).toBe(true)  // square to ASC
+    expect(binYearHit(bin(100, 10), [279])).toBe(true)    // opposition to ASC (sep 179)
+    expect(binYearHit(bin(100, 10), [11])).toBe(true)     // conjunction to MC
+    expect(binYearHit(bin(100, 10), [140])).toBe(false)
+  })
+
+  it('boosts hit bins on yes and quiets them on no', () => {
+    const bins = [bin(100, 10), bin(140, 50)] // Saturn at 100 hits only bin 0
+    const yes = applyYearCheck(bins, { response: 'yes' }, [100])
+    expect(yes[0].weight).toBeCloseTo(YEAR_CHECK_FACTORS.yes.hit)
+    expect(yes[1].weight).toBeCloseTo(YEAR_CHECK_FACTORS.yes.miss)
+    const no = applyYearCheck(bins, { response: 'no' }, [100])
+    expect(no[0].weight).toBeCloseTo(YEAR_CHECK_FACTORS.no.hit)
+    expect(no[1].weight).toBeCloseTo(YEAR_CHECK_FACTORS.no.miss)
+    const skip = applyYearCheck(bins, { response: 'skip' }, [100])
+    expect(skip.every(b => b.weight === 1)).toBe(true)
+  })
+
+  it('picks years that split the mass, spaced apart, skipping unanimous years', () => {
+    const bins = [bin(100, 10), bin(140, 50)]
+    // year → transit lon: 2000/2001/2004 hit only bin 0 (split);
+    // 2010 hits neither; 2012 hits both (mass 1, useless)
+    const lonsFor = year => ({
+      2000: [100], 2001: [100], 2004: [100], 2010: [250], 2012: [100, 140],
+    }[year] ?? [250])
+    const years = pickDiscriminatingYears(bins, 2000, 2012, lonsFor)
+    expect(years).toContain(2004)
+    expect(years).not.toContain(2010)
+    expect(years).not.toContain(2012)
+    for (let i = 1; i < years.length; i++) expect(years[i] - years[i - 1]).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('progressed-Moon period checks', () => {
+  const bin = (ascLon, mcLon) => ({ startMinute: 0, ascLon, mcLon, moonLon: 0, weight: 1 })
+
+  it('hits any of the four angles within the progression orb', () => {
+    expect(binProgMoonHit(bin(100, 10), 100 + PROG_MOON_ORB - 1)).toBe(true)  // ASC
+    expect(binProgMoonHit(bin(100, 10), 280)).toBe(true)                      // DSC (ASC+180)
+    expect(binProgMoonHit(bin(100, 10), 12)).toBe(true)                       // MC
+    expect(binProgMoonHit(bin(100, 10), 190 + PROG_MOON_ORB - 1)).toBe(true)  // IC (MC+180)
+    expect(binProgMoonHit(bin(100, 10), 145)).toBe(false)
+    expect(binProgMoonHit(bin(100, 10), NaN)).toBe(false)
+  })
+
+  it('reweights bins by chapter-turn answers', () => {
+    const bins = [bin(100, 10), bin(140, 50)] // prog Moon at 100 hits only bin 0
+    const yes = applyPeriodCheck(bins, { response: 'yes' }, 100)
+    expect(yes[0].weight).toBeCloseTo(PERIOD_CHECK_FACTORS.yes.hit)
+    expect(yes[1].weight).toBeCloseTo(PERIOD_CHECK_FACTORS.yes.miss)
+    const skip = applyPeriodCheck(bins, { response: 'skip' }, 100)
+    expect(skip.every(b => b.weight === 1)).toBe(true)
+  })
+
+  it('plugs into pickDiscriminatingYears via the hitFn parameter', () => {
+    const bins = [bin(100, 10), bin(140, 50)]
+    // prog Moon "advances" 10°/year from 80: passes 100 (hits bin 0 only)
+    // around 2002, then 140 (bin 1 only) around 2006
+    const lonFor = year => 80 + (year - 2000) * 10
+    const years = pickDiscriminatingYears(bins, 2000, 2010, lonFor, binProgMoonHit)
+    expect(years.length).toBeGreaterThan(0)
+    for (const y of years) {
+      const hits = bins.map(b => binProgMoonHit(b, lonFor(y)))
+      expect(hits[0]).not.toBe(hits[1]) // every picked year splits the bins
+    }
+  })
+})
+
+describe('forced-choice period cards', () => {
+  const bin = (ascLon, mcLon) => ({ startMinute: 0, ascLon, mcLon, moonLon: 0, weight: 1 })
+  // prog Moon per year: 2000 hits bin A (asc 100), 2010 hits bin B (asc 140)
+  const lonFor = year => ({ 2000: 100, 2010: 140 }[year] ?? 250)
+  const bins = [bin(100, 10), bin(140, 50), bin(250, 310)]
+
+  it('boosts the chosen period, damps the passed-over one', () => {
+    const out = applyPeriodChoice(bins, { offered: [2000, 2010], chosen: 2000, response: 'chose' }, lonFor)
+    expect(out[0].weight).toBeCloseTo(PERIOD_CHOICE_FACTORS.chosen.hit * PERIOD_CHOICE_FACTORS.passed.miss)
+    expect(out[1].weight).toBeCloseTo(PERIOD_CHOICE_FACTORS.chosen.miss * PERIOD_CHOICE_FACTORS.passed.hit)
+    expect(out[0].weight).toBeGreaterThan(out[1].weight)
+  })
+
+  it('quiets all offered periods on "none" and no-ops on skip', () => {
+    const none = applyPeriodChoice(bins, { offered: [2000, 2010], chosen: null, response: 'none' }, lonFor)
+    expect(none[0].weight).toBeLessThan(1)
+    expect(none[1].weight).toBeLessThan(1)
+    const skip = applyPeriodChoice(bins, { offered: [2000, 2010], chosen: null, response: 'skip' }, lonFor)
+    expect(skip.every(b => b.weight === 1)).toBe(true)
+  })
+
+  it('picks a low-overlap, spaced triple in the informative band', () => {
+    // 2000/2001 both hit bin A (adjacent twins), 2010 hits B, 2020 hits C;
+    // 300 hits nothing, so other years fall out of the informative band
+    const lots = year => ({ 2000: 100, 2001: 100, 2010: 140, 2020: 250 }[year] ?? 300)
+    const triple = pickPeriodTriple(bins, 1995, 2024, lots)
+    expect(triple).toEqual([2001, 2010, 2020]) // one of the twins survives, not both
+    for (let i = 1; i < triple.length; i++) expect(triple[i] - triple[i - 1]).toBeGreaterThanOrEqual(3)
+  })
+
+  it('respects excluded years from earlier cards', () => {
+    const lots = year => ({ 2000: 100, 2010: 140, 2020: 250 }[year] ?? 300)
+    const triple = pickPeriodTriple(bins, 1995, 2024, lots, [2010])
+    expect(triple).not.toContain(2010)
+    expect(triple).not.toContain(2011)
   })
 })
 
@@ -278,6 +430,14 @@ describe('buildBins with real Celestine (1990-05-15, New York)', () => {
     const { bins } = buildBins(params)
     const noonBin = bins.find(b => b.startMinute === 720)
     expect(signNameOfLon(noonBin.moonLon)).toBe(calcMoon('1990-05-15', '12:05', -4).moonSign)
+  })
+
+  it('computes per-bin blend trust, with some bins blended near sunrise', () => {
+    const { bins } = buildBins(params)
+    expect(bins.every(b => b.blendTrust >= BLEND_FLOOR && b.blendTrust <= 1)).toBe(true)
+    // The Sun alone crosses the ASC once a day, so some bins must be blended
+    expect(bins.some(b => b.blendTrust < 1)).toBe(true)
+    expect(bins.some(b => b.blendTrust === 1)).toBe(true)
   })
 
   it('moon moves roughly its daily motion across the day', () => {

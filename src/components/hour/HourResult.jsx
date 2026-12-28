@@ -11,6 +11,12 @@ const TIER_COPY = {
 
 const TIER_LABEL = { strong: 'Confident', moderate: 'Promising', light: 'A starting point' }
 
+/** Window-midpoint minutes → 'HH:MM' for the Journey handoff link */
+function minuteToHHMM24(minute) {
+  const m = Math.max(0, Math.min(1439, minute))
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
+
 /** '14:05' → '2:05 PM' */
 function to12h(label) {
   const [h, m] = label.split(':').map(Number)
@@ -98,9 +104,18 @@ export default function HourResult({ result, person, prep, submission, onRescore
         <div className="hour-result-nudge">
           <p>
             Curious what this changes? Enter this time for yourself in AstroDig and see how your
-            chart sits alongside the people in your life.
+            chart sits alongside the people in your life. Or take it into Journey and see the
+            major chapters of your life mapped from it.
           </p>
-          <a className="hour-result-cta" href="/">Open AstroDig</a>
+          <div className="hour-result-ctas">
+            <a className="hour-result-cta" href="/">Open AstroDig</a>
+            <a
+              className="hour-result-cta"
+              href={`/journey?birthdate=${person.birthdate}&birthTime=${minuteToHHMM24(Math.round((window.startMinute + window.endMinute) / 2))}`}
+            >
+              See My Journey
+            </a>
+          </div>
         </div>
 
         <p className="hour-result-caveat">

@@ -43,6 +43,12 @@ export const RISING_FIT_FACTORS = { yes: 2.0, somewhat: 1.3, no: 0.4, skip: 1.0 
 /** Answer multipliers for the moon-boundary question */
 export const MOON_FACTORS = { matched: 1.8, other: 0.55, skip: 1.0 }
 
+/** A personal planet within this many degrees of the ASC blends the first
+ *  impression (a Sun-conjunct-ASC person reads as their sun sign), so fit
+ *  answers for those candidate times deserve only partial trust. */
+export const BLEND_ORB = 8
+export const BLEND_FLOOR = 0.5
+
 // ── Small helpers ────────────────────────────────────────────────────────────
 
 /** Sign index (0=Aries … 11=Pisces) from an ecliptic longitude */
@@ -103,6 +109,13 @@ export function binSizeFor(startMinute, endMinute) {
   return endMinute - startMinute <= 360 ? 5 : 10
 }
 
+/** Trust in [BLEND_FLOOR, 1] for a bin whose ASC sits minSep degrees from
+ *  the nearest personal planet. 1 = clean horizon, full trust. */
+export function blendTrustFor(minSep) {
+  if (minSep >= BLEND_ORB) return 1
+  return BLEND_FLOOR + (1 - BLEND_FLOOR) * (minSep / BLEND_ORB)
+}
+
 /**
  * Sweep the window and build weighted bins.
  * offsetAt(minute) → numeric UTC offset for that local minute (handles DST
@@ -116,11 +129,16 @@ export function buildBins({ birthdate, lat, lon, startMinute, endMinute, offsetA
     const hour   = Math.floor(center / 60)
     const minute = Math.round(center % 60)
     const chart  = chartAtLocation(birthdate, hour, minute, offsetAt(center), lat, lon)
+    const ascLon = chart.angles.ascendant.longitude
+    // Personal planets: Sun, Moon, Mercury, Venus, Mars
+    const minSep = Math.min(...[0, 1, 2, 3, 4].map(i =>
+      angularSeparation(chart.planets[i].longitude, ascLon)))
     bins.push({
       startMinute: start,
-      ascLon:  chart.angles.ascendant.longitude,
+      ascLon,
       mcLon:   chart.angles.midheaven.longitude,
       moonLon: chart.planets[1].longitude,
+      blendTrust: blendTrustFor(minSep),
       weight:  1,
     })
   }
@@ -226,14 +244,19 @@ export function applyAnswer(bins, answer, context = {}) {
     return bins.map(b => ({ ...b }))
   }
   if (answer.kind === 'risingFit') {
-    const trust = leakageTrust(answer.sign, context.sunSign)
-    let factor = RISING_FIT_FACTORS[answer.response] ?? 1.0
-    if (factor > 1)      factor = 1 + (factor - 1) * trust  // praise counts less
-    else if (factor < 1) factor = factor ** (2 - trust)     // rejection counts more
-    return bins.map(b => ({
-      ...b,
-      weight: signNameOfLon(b.ascLon) === answer.sign ? b.weight * factor : b.weight,
-    }))
+    const sunTrust = leakageTrust(answer.sign, context.sunSign)
+    const base = RISING_FIT_FACTORS[answer.response] ?? 1.0
+    return bins.map(b => {
+      if (signNameOfLon(b.ascLon) !== answer.sign) return { ...b }
+      // Sun leakage discounts praise and sharpens rejection (sign-wide);
+      // a blended ASC makes the answer less telling in both directions
+      // (per-bin), since the first impression there isn't purely the rising.
+      const bTrust = b.blendTrust ?? 1
+      let factor = base
+      if (base > 1)      factor = 1 + (base - 1) * sunTrust * bTrust
+      else if (base < 1) factor = base ** ((2 - sunTrust) * bTrust)
+      return { ...b, weight: b.weight * factor }
+    })
   }
   if (answer.kind === 'moon') {
     return bins.map(b => {
@@ -243,6 +266,188 @@ export function applyAnswer(bins, answer, context = {}) {
     })
   }
   return bins.map(b => ({ ...b }))
+}
+
+// ── Year-check scoring ("go deeper") ─────────────────────────────────────────
+
+/** Orb for slow-planet transits to candidate angles in year checks. Tight,
+ *  because the angles move ~1° per 4 minutes of birth time. */
+export const RECTIFY_YEAR_ORB = 1.5
+
+/** A confirmed turning-point year leans toward times whose angles were hit
+ *  then; a ruled-out year quiets them. Milder on the miss side because an
+ *  eventful year can also come from transits that ignore birth time. */
+export const YEAR_CHECK_FACTORS = {
+  yes: { hit: 1.8,  miss: 0.8 },
+  no:  { hit: 0.55, miss: 1.05 },
+}
+
+/** True if any sampled slow-planet longitude makes a hard aspect
+ *  (conjunction, square, opposition) to the bin's ASC or MC. */
+export function binYearHit(bin, sampleLons) {
+  for (const lon of sampleLons) {
+    for (const target of [bin.ascLon, bin.mcLon]) {
+      const sep = angularSeparation(lon, target)
+      if (sep <= RECTIFY_YEAR_ORB ||
+          Math.abs(sep - 90) <= RECTIFY_YEAR_ORB ||
+          Math.abs(sep - 180) <= RECTIFY_YEAR_ORB) return true
+    }
+  }
+  return false
+}
+
+/**
+ * Apply one year-check answer. sampleLons: slow-planet longitudes sampled
+ * across that year (computed by the caller).
+ */
+export function applyYearCheck(bins, answer, sampleLons) {
+  const factors = YEAR_CHECK_FACTORS[answer?.response]
+  if (!factors || !sampleLons?.length) return bins.map(b => ({ ...b }))
+  return bins.map(b => ({
+    ...b,
+    weight: b.weight * (binYearHit(b, sampleLons) ? factors.hit : factors.miss),
+  }))
+}
+
+/**
+ * Pick up to `maxYears` question-worthy years: those where the sky splits
+ * the current probability mass (neither everyone nor no one is hit),
+ * preferring the sharpest splits, then recency; at least 3 years apart.
+ * sampleFor(year) → whatever `hitFn(bin, sample)` expects (transit
+ * longitudes by default, a progressed-Moon longitude for period checks).
+ */
+export function pickDiscriminatingYears(bins, startYear, endYear, sampleFor, hitFn = binYearHit, opts = {}) {
+  // minMass default suits transit sweeps; progressed-Moon crossings touch a
+  // narrower slice of the day (~15%), so period picking passes a lower floor
+  const { maxYears = 3, minMass = 0.2, maxMass = 0.8 } = opts
+  const normalized = normalizeWeights(bins)
+  const candidates = []
+  for (let year = startYear; year <= endYear; year++) {
+    const sample = sampleFor(year)
+    let mass = 0
+    for (const b of normalized) if (hitFn(b, sample)) mass += b.weight
+    if (mass >= minMass && mass <= maxMass) candidates.push({ year, dist: Math.abs(mass - 0.5) })
+  }
+  candidates.sort((a, b) => a.dist - b.dist || b.year - a.year)
+  const years = []
+  for (const c of candidates) {
+    if (years.every(y => Math.abs(y - c.year) >= 3)) years.push(c.year)
+    if (years.length >= maxYears) break
+  }
+  return years.sort((a, b) => a - b)
+}
+
+// ── Progressed-Moon period checks (the "life calendar") ──────────────────────
+// Day-for-a-year progression: the Moon's position N days after birth stands
+// for age N. It laps the zodiac every ~27 years and crosses one of the four
+// chart angles every ~7, so each candidate birth time predicts its own
+// calendar of chapter turns. Sampling yearly, the Moon moves ~13°, so this
+// orb makes consecutive years contiguous without big gaps or double-counting.
+
+export const PROG_MOON_ORB = 7
+
+/** Chapter-turn periods land stronger multipliers than transit year checks:
+ *  an angle crossing by the progressed Moon is the classic rectification
+ *  signal, and the four-angle test splits bins cleanly. Values validated by
+ *  ground-truth simulation (2026-07): with adaptive picking these lift
+ *  top-rising accuracy from 44% to 69% on unknown-time charts. */
+export const PERIOD_CHECK_FACTORS = {
+  yes: { hit: 2.5,  miss: 0.55 },
+  no:  { hit: 0.45, miss: 1.1 },
+}
+
+/** True if the progressed Moon sits on any of the bin's four angles. */
+export function binProgMoonHit(bin, progMoonLon) {
+  if (!Number.isFinite(progMoonLon)) return false
+  for (const target of [bin.ascLon, bin.mcLon, (bin.ascLon + 180) % 360, (bin.mcLon + 180) % 360]) {
+    if (angularSeparation(progMoonLon, target) <= PROG_MOON_ORB) return true
+  }
+  return false
+}
+
+/** Apply one period-check answer given that year's progressed-Moon longitude. */
+export function applyPeriodCheck(bins, answer, progMoonLon) {
+  const factors = PERIOD_CHECK_FACTORS[answer?.response]
+  if (!factors || !Number.isFinite(progMoonLon)) return bins.map(b => ({ ...b }))
+  return bins.map(b => ({
+    ...b,
+    weight: b.weight * (binProgMoonHit(b, progMoonLon) ? factors.hit : factors.miss),
+  }))
+}
+
+/** Forced-choice factors. Retrospection makes every period feel significant
+ *  (yes/no saturates to yes and corrupts the result — observed in testing),
+ *  but people can still rank, so we ask "which stands out MOST". Simulation:
+ *  these factors hold ~90% containment even for yes-biased answerers, and
+ *  sharper values overtrust noisy comparisons and do worse. */
+export const PERIOD_CHOICE_FACTORS = {
+  chosen: { hit: 2.5,  miss: 0.85 },
+  passed: { hit: 0.7,  miss: 1.0 },
+  none:   { hit: 0.55, miss: 1.05 },
+}
+
+/**
+ * Apply a forced-choice period answer.
+ * answer: { offered: [years], chosen: year|null, response: 'chose'|'none'|'skip' }
+ * lonFor(year) → that year's progressed-Moon longitude.
+ */
+export function applyPeriodChoice(bins, answer, lonFor) {
+  const { offered, chosen, response } = answer ?? {}
+  if (!Array.isArray(offered) || !offered.length || response === 'skip') {
+    return bins.map(b => ({ ...b }))
+  }
+  let out = bins.map(b => ({ ...b }))
+  for (const year of offered) {
+    const lon = lonFor(year)
+    if (!Number.isFinite(lon)) continue
+    const factors =
+      response === 'none' ? PERIOD_CHOICE_FACTORS.none :
+      year === chosen     ? PERIOD_CHOICE_FACTORS.chosen :
+                            PERIOD_CHOICE_FACTORS.passed
+    out = out.map(b => ({
+      ...b,
+      weight: b.weight * (binProgMoonHit(b, lon) ? factors.hit : factors.miss),
+    }))
+  }
+  return out
+}
+
+/**
+ * Pick up to 3 candidate years for one forced-choice card: each in the
+ * informative mass band, pairwise 3+ years apart (distinct memories), and
+ * with minimal overlap in the bins they hit (so the choice discriminates).
+ */
+export function pickPeriodTriple(bins, startYear, endYear, lonFor, excludeYears = []) {
+  const normalized = normalizeWeights(bins)
+  const massFor = lon => {
+    let mass = 0
+    for (const b of normalized) if (binProgMoonHit(b, lon)) mass += b.weight
+    return mass
+  }
+  const overlapFor = (lonA, lonB) => {
+    let mass = 0
+    for (const b of normalized) {
+      if (binProgMoonHit(b, lonA) && binProgMoonHit(b, lonB)) mass += b.weight
+    }
+    return mass
+  }
+  const candidates = []
+  for (let year = startYear; year <= endYear; year++) {
+    if (excludeYears.some(e => Math.abs(e - year) < 3)) continue
+    const lon = lonFor(year)
+    if (!Number.isFinite(lon)) continue
+    const mass = massFor(lon)
+    if (mass >= 0.08 && mass <= 0.8) candidates.push({ year, lon, dist: Math.abs(mass - 0.4) })
+  }
+  candidates.sort((a, b) => a.dist - b.dist || b.year - a.year)
+  const triple = []
+  for (const c of candidates) {
+    if (triple.every(t => Math.abs(t.year - c.year) >= 3 && overlapFor(t.lon, c.lon) < 0.05)) {
+      triple.push(c)
+    }
+    if (triple.length === 3) break
+  }
+  return triple.map(t => t.year).sort((a, b) => a - b)
 }
 
 // ── Life-event scoring ───────────────────────────────────────────────────────

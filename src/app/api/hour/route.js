@@ -7,18 +7,32 @@ import {
   refineSignBoundary,
   detectMoonBoundary,
   applyAnswer,
+  applyYearCheck,
+  applyPeriodCheck,
+  applyPeriodChoice,
+  pickPeriodTriple,
+  pickDiscriminatingYears,
   scoreLifeEvents,
   extractWindow,
   signShares,
   confidenceTier,
   minuteToHHMM,
 } from '@/lib/astrology-core/rectify'
-import { buildQuestions } from '@/utils/hourQuestions'
+import {
+  buildQuestions,
+  buildYearQuestion,
+  buildPeriodChoiceQuestion,
+  RISING_FIRST_IMPRESSIONS,
+  RISING_FIT_OPTIONS,
+  RISING_PROMPT,
+} from '@/utils/hourQuestions'
 
 // ── Rate limiting (same pattern as /api/journey) ─────────────────────────────
 // Prepare sweeps ~150-300 Celestine charts per request.
 
-const RATE_LIMIT  = 10
+// One adaptive flow = prepare + score + up to 5 deeper + rescore (~8 calls).
+// Deeper/score requests are far cheaper than prepare's ~300-chart sweep.
+const RATE_LIMIT  = 30
 const RATE_WINDOW = 60_000
 const _rateMap    = new Map()
 
@@ -37,13 +51,56 @@ function isRateLimited(ip) {
 
 const MAX_BINS    = 300
 const MAX_EVENTS  = 3
-const MAX_ANSWERS = 10
+const MAX_ANSWERS = 24 // abuse bound only — repeated deeper rounds legitimately accumulate answers
 const POLAR_LAT   = 66 // ascendant math loses its footing near the poles
 
 // Transiting bodies for life-event scoring (chart.planets indices)
 const EVENT_PLANETS = [
   ['Jupiter', 5], ['Saturn', 6], ['Uranus', 7], ['Neptune', 8], ['Pluto', 9],
 ]
+
+// ── Year sampling for "go deeper" year checks ────────────────────────────────
+// Saturn sweeps ~12°/year, so one snapshot would miss most of a year's
+// angle contacts. Four samples per year keep coverage honest and cheap.
+
+const YEAR_SAMPLE_DATES = ['02-15', '05-15', '08-15', '11-15']
+const SLOW_PLANET_INDICES = [6, 7, 8, 9] // Saturn, Uranus, Neptune, Pluto
+const _yearLonsCache = new Map()
+
+function yearSampleLons(year) {
+  if (_yearLonsCache.has(year)) return _yearLonsCache.get(year)
+  const lons = []
+  for (const md of YEAR_SAMPLE_DATES) {
+    const sky = chartAt(`${year}-${md}`, 12, 0, 0)
+    for (const i of SLOW_PLANET_INDICES) {
+      const lon = sky.planets[i]?.longitude
+      if (Number.isFinite(lon)) lons.push(lon)
+    }
+  }
+  _yearLonsCache.set(year, lons)
+  return lons
+}
+
+const MAX_YEAR_CHECKS   = 10
+const MAX_EXTRA_RISING  = 2
+const MIN_YEAR_AGE      = 8
+
+// ── Progressed Moon (day-for-a-year) ─────────────────────────────────────────
+// The Moon's longitude N days after birth stands for age N. One chart call
+// per year of life, cached per birthdate.
+
+const _progMoonCache = new Map()
+
+function progMoonLonAt(birthdate, year) {
+  const key = `${birthdate}:${year}`
+  if (_progMoonCache.has(key)) return _progMoonCache.get(key)
+  const [y, m, d] = birthdate.split('-').map(Number)
+  const age = year - y
+  const dateStr = new Date(Date.UTC(y, m - 1, d + age)).toISOString().slice(0, 10)
+  const lon = chartAt(dateStr, 12, 0, 0).planets[1]?.longitude ?? NaN
+  _progMoonCache.set(key, lon)
+  return lon
+}
 
 const round2 = n => Math.round(n * 100) / 100
 
@@ -141,6 +198,7 @@ function handlePrepare(body) {
     ascLon:  bins.map(b => round2(b.ascLon)),
     mcLon:   bins.map(b => round2(b.mcLon)),
     moonLon: bins.map(b => round2(b.moonLon)),
+    blend:   bins.map(b => round2(b.blendTrust)),
     segments,
     moonBoundary,
     questions,
@@ -155,40 +213,69 @@ function isLonArray(arr, length) {
     arr.every(n => Number.isFinite(n) && n >= 0 && n < 360)
 }
 
-function handleScore(body) {
-  const { birthdate, binsMeta, ascLon, mcLon, moonLon, answers = [], events = [] } = body
-  if (!isValidBirthdate(birthdate)) return badRequest('birthdate is required (YYYY-MM-DD, 1900 or later)')
+/**
+ * Validate the client-echoed prepare payload plus answers/events and
+ * rebuild scored bins. Shared by score and deeper.
+ * Returns { error } (a NextResponse) or { bins, binMinutes, startMinute,
+ * endMinute, answers, eventsUsed }.
+ */
+function rebuildScoredBins(body) {
+  const { birthdate, binsMeta, ascLon, mcLon, moonLon, blend = null, answers = [], events = [] } = body
+  if (!isValidBirthdate(birthdate)) {
+    return { error: badRequest('birthdate is required (YYYY-MM-DD, 1900 or later)') }
+  }
 
   const { startMinute, endMinute, binMinutes } = binsMeta ?? {}
   if (![startMinute, endMinute, binMinutes].every(Number.isFinite) ||
       binMinutes <= 0 || endMinute <= startMinute) {
-    return badRequest('binsMeta is malformed')
+    return { error: badRequest('binsMeta is malformed') }
   }
   const binCount = Math.ceil((endMinute - startMinute) / binMinutes)
-  if (binCount > MAX_BINS) return badRequest('too many bins')
+  if (binCount > MAX_BINS) return { error: badRequest('too many bins') }
   if (!isLonArray(ascLon, binCount) || !isLonArray(mcLon, binCount) || !isLonArray(moonLon, binCount)) {
-    return badRequest('longitude arrays are malformed')
+    return { error: badRequest('longitude arrays are malformed') }
   }
-  if (!Array.isArray(answers) || answers.length > MAX_ANSWERS) return badRequest('answers are malformed')
-  if (!Array.isArray(events) || events.length > MAX_EVENTS) return badRequest('events are malformed')
+  const blendOk = Array.isArray(blend) && blend.length === binCount &&
+    blend.every(v => Number.isFinite(v) && v >= 0 && v <= 1)
+  if (!Array.isArray(answers) || answers.length > MAX_ANSWERS) return { error: badRequest('answers are malformed') }
+  if (!Array.isArray(events) || events.length > MAX_EVENTS) return { error: badRequest('events are malformed') }
 
   let bins = ascLon.map((asc, i) => ({
     startMinute: startMinute + i * binMinutes,
-    ascLon: asc, mcLon: mcLon[i], moonLon: moonLon[i], weight: 1,
+    ascLon: asc, mcLon: mcLon[i], moonLon: moonLon[i],
+    blendTrust: blendOk ? blend[i] : 1,
+    weight: 1,
   }))
 
   // Sun sign computed server-side so the leakage discount can't be spoofed
   const sunSign = chartAt(birthdate, 12, 0, 0).planets[0]?.signName ?? null
+  const nowYear = new Date().getFullYear()
+  let yearChecksUsed = 0
   for (const answer of answers) {
-    if (answer?.kind !== 'risingFit' && answer?.kind !== 'moon') continue
-    bins = applyAnswer(bins, answer, { sunSign })
+    if (answer?.kind === 'risingFit' || answer?.kind === 'moon') {
+      bins = applyAnswer(bins, answer, { sunSign })
+    } else if (answer?.kind === 'yearCheck' && yearChecksUsed < MAX_YEAR_CHECKS &&
+               Number.isInteger(answer.year) && answer.year >= 1900 && answer.year <= nowYear) {
+      bins = applyYearCheck(bins, answer, yearSampleLons(answer.year))
+      yearChecksUsed++
+    } else if (answer?.kind === 'periodCheck' && yearChecksUsed < MAX_YEAR_CHECKS &&
+               Number.isInteger(answer.year) && answer.year >= 1900 && answer.year <= nowYear) {
+      bins = applyPeriodCheck(bins, answer, progMoonLonAt(birthdate, answer.year))
+      yearChecksUsed++
+    } else if (answer?.kind === 'periodChoice' && yearChecksUsed < MAX_YEAR_CHECKS &&
+               Array.isArray(answer.offered) && answer.offered.length <= 4 &&
+               answer.offered.every(y => Number.isInteger(y) && y >= 1900 && y <= nowYear) &&
+               (answer.chosen === null || answer.offered.includes(answer.chosen))) {
+      bins = applyPeriodChoice(bins, answer, year => progMoonLonAt(birthdate, year))
+      yearChecksUsed++
+    }
   }
 
   const eventTransits = []
   for (const event of events) {
     if (!/^\d{4}-\d{2}$/.test(event?.date ?? '')) continue
     const year = Number(event.date.slice(0, 4))
-    if (year < 1900 || year > new Date().getFullYear()) continue
+    if (year < 1900 || year > nowYear) continue
     const sky = chartAt(`${event.date}-15`, 12, 0, 0)
     const planets = {}
     for (const [name, index] of EVENT_PLANETS) {
@@ -198,6 +285,14 @@ function handleScore(body) {
     eventTransits.push({ planets })
   }
   bins = scoreLifeEvents(bins, eventTransits)
+
+  return { bins, binMinutes, startMinute, endMinute, answers, eventsUsed: eventTransits.length }
+}
+
+function handleScore(body) {
+  const rebuilt = rebuildScoredBins(body)
+  if (rebuilt.error) return rebuilt.error
+  const { bins, binMinutes, startMinute, endMinute, eventsUsed } = rebuilt
 
   const window     = extractWindow(bins, binMinutes)
   const candidates = signShares(bins)
@@ -218,8 +313,86 @@ function handleScore(body) {
     risingCandidates: candidates.slice(0, 3).map(c => ({ ...c, share: round2(c.share) })),
     tier,
     originalMinutes: endMinute - startMinute,
-    eventsUsed: eventTransits.length,
+    eventsUsed,
   })
+}
+
+// ── Step: deeper ─────────────────────────────────────────────────────────────
+
+/**
+ * Build the next narrowing question(s) from the current weights. The client
+ * asks adaptively (limit=1 per request): each answer reshapes the
+ * distribution, so the best next question changes, like a human rectifier
+ * working through a dossier. Progressed-Moon chapter periods lead; transit
+ * year checks back them up; unasked rising cards only when time questions
+ * run dry.
+ */
+function handleDeeper(body) {
+  const rebuilt = rebuildScoredBins(body)
+  if (rebuilt.error) return rebuilt.error
+  const { bins, answers } = rebuilt
+  const { birthdate } = body
+  const limit = Math.min(Math.max(Number(body.limit) || 3, 1), 5)
+
+  const askedSigns = new Set(
+    answers.filter(a => a?.kind === 'risingFit').map(a => a.sign),
+  )
+  // share ≤ 0.95: a near-unanimous sign is already settled, nothing to ask
+  const extraRising = signShares(bins)
+    .filter(s => !askedSigns.has(s.sign) && s.share >= 0.08 && s.share <= 0.95 && RISING_FIRST_IMPRESSIONS[s.sign])
+    .slice(0, MAX_EXTRA_RISING)
+    .map(s => ({
+      id:      `rising-${s.sign.toLowerCase()}`,
+      kind:    'risingFit',
+      sign:    s.sign,
+      symbol:  s.symbol,
+      prompt:  RISING_PROMPT,
+      copy:    RISING_FIRST_IMPRESSIONS[s.sign],
+      options: RISING_FIT_OPTIONS,
+    }))
+
+  const askedYears = answers.flatMap(a =>
+    a?.kind === 'yearCheck' || a?.kind === 'periodCheck' ? [a.year] :
+    a?.kind === 'periodChoice' ? a.offered ?? [] : [],
+  )
+  const farFromAsked = y => askedYears.every(a => Math.abs(a - y) >= 3)
+  const choiceCardsAsked = answers.filter(a => a?.kind === 'periodChoice').length
+  const birthYear = Number(birthdate.slice(0, 4))
+  const nowYear   = new Date().getFullYear()
+
+  // Forced-choice chapter cards lead: each candidate birth time predicts its
+  // own calendar of chapter turns, and asking "which stands out most" stays
+  // informative even when every period feels significant in hindsight.
+  // Two cards maximum (simulation: a third accumulates comparison noise).
+  // nowYear − 2 because a period spans year ± 1 and "think back to" a span
+  // still in progress reads oddly.
+  // After two choice cards the round is done: simulation shows further
+  // questions add comparison noise, and the yes/no fallbacks saturate
+  // (in hindsight every year feels significant).
+  if (choiceCardsAsked >= 2) return NextResponse.json({ questions: [] })
+
+  let questions = []
+  {
+    const triple = pickPeriodTriple(
+      bins, birthYear + MIN_YEAR_AGE, nowYear - 2,
+      year => progMoonLonAt(birthdate, year), askedYears,
+    )
+    if (triple.length >= 2) questions = [buildPeriodChoiceQuestion(triple)]
+  }
+  if (!questions.length && !choiceCardsAsked) {
+    // Fallback: slow-planet transit years (young charts have few crossings)
+    const years = pickDiscriminatingYears(
+      bins, birthYear + MIN_YEAR_AGE, nowYear - 1, yearSampleLons,
+      undefined, { maxYears: limit + askedYears.length },
+    ).filter(farFromAsked).slice(0, limit)
+    questions = years.map(buildYearQuestion)
+  }
+  if (!questions.length && !choiceCardsAsked) {
+    // Last resort: character cards for strong unasked signs
+    questions = extraRising.slice(0, limit)
+  }
+
+  return NextResponse.json({ questions })
 }
 
 // ── Route handler ────────────────────────────────────────────────────────────
@@ -245,7 +418,8 @@ export async function POST(request) {
     const body = await request.json()
     if (body?.step === 'prepare') return handlePrepare(body)
     if (body?.step === 'score')   return handleScore(body)
-    return badRequest('step must be prepare or score')
+    if (body?.step === 'deeper')  return handleDeeper(body)
+    return badRequest('step must be prepare, score, or deeper')
   } catch (err) {
     console.error('[/api/hour] Error:', err)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

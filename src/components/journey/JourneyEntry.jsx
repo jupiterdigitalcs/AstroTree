@@ -2,11 +2,18 @@
 
 import { useState } from 'react'
 
+/** Prefill from URL params (used by The Hour's result handoff) */
+function paramOr(name, pattern, fallback) {
+  if (typeof window === 'undefined') return fallback
+  const value = new URLSearchParams(window.location.search).get(name)
+  return value && pattern.test(value) ? value : fallback
+}
+
 export default function JourneyEntry({ onSubmit, error }) {
   const [name,      setName]      = useState('')
-  const [birthdate, setBirthdate] = useState('')
-  const [showTime,  setShowTime]  = useState(false)
-  const [birthTime, setBirthTime] = useState('')
+  const [birthdate, setBirthdate] = useState(() => paramOr('birthdate', /^\d{4}-\d{2}-\d{2}$/, ''))
+  const [birthTime, setBirthTime] = useState(() => paramOr('birthTime', /^\d{2}:\d{2}$/, ''))
+  const [showTime,  setShowTime]  = useState(() => !!paramOr('birthTime', /^\d{2}:\d{2}$/, ''))
   const [loading,   setLoading]   = useState(false)
 
   const today = new Date().toISOString().split('T')[0]

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { RISING_FIRST_IMPRESSIONS, MOON_STYLES, RISING_FIT_OPTIONS } from '../../utils/hourQuestions.js'
+import { RISING_FIRST_IMPRESSIONS, MOON_STYLES, RISING_FIT_OPTIONS, YEAR_CHECK_OPTIONS } from '../../utils/hourQuestions.js'
 import { getElement } from '../../utils/astrology/elements.js'
 
 /** Explains the sun-sign leakage discount, when one applied */
@@ -115,6 +115,75 @@ export default function AnswerReview({ prep, submission, onRescore }) {
                   type="button"
                   className={`hour-review-choice ${answer.side === 'skip' ? 'is-active' : ''}`}
                   onClick={() => updateAnswer(i, { side: 'skip' })}
+                >
+                  Not sure
+                </button>
+              </div>
+            </div>
+          )
+        }
+
+        if (answer.kind === 'yearCheck' || answer.kind === 'periodCheck') {
+          const effect = {
+            yes:  'Standout years lean the result toward birth times whose chart was stirred around then.',
+            no:   'Ordinary years quiet the birth times whose chart was stirred around then.',
+            skip: 'This one left the result unchanged.',
+          }
+          const label = answer.kind === 'periodCheck'
+            ? `Between about ${answer.year - 1} and ${answer.year + 1}`
+            : `Around ${answer.year}`
+          return (
+            <div key={`${answer.kind}-${answer.year}`} className="hour-review-item">
+              <p className="hour-review-effect">
+                {label}: {effect[answer.response]}
+              </p>
+              <div className="hour-review-choices">
+                {YEAR_CHECK_OPTIONS.map(o => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    className={`hour-review-choice ${answer.response === o.value ? 'is-active' : ''}`}
+                    onClick={() => updateAnswer(i, { response: o.value })}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        }
+
+        if (answer.kind === 'periodChoice') {
+          const spanLabel = y => `around ${y - 1} to ${y + 1}`
+          const effectText =
+            answer.response === 'chose' ? `You picked ${spanLabel(answer.chosen)} as the stretch when life changed most. That leaned the result toward birth times whose chart was stirred then.` :
+            answer.response === 'none'  ? 'You said none of the offered stretches stood out, which quieted the birth times tied to them.' :
+                                          'This one left the result unchanged.'
+          return (
+            <div key={`choice-${answer.offered.join('-')}`} className="hour-review-item">
+              <p className="hour-review-effect">{effectText}</p>
+              <div className="hour-review-choices">
+                {answer.offered.map(year => (
+                  <button
+                    key={year}
+                    type="button"
+                    className={`hour-review-choice ${answer.response === 'chose' && answer.chosen === year ? 'is-active' : ''}`}
+                    onClick={() => updateAnswer(i, { chosen: year, response: 'chose' })}
+                  >
+                    Around {year - 1} to {year + 1}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={`hour-review-choice ${answer.response === 'none' ? 'is-active' : ''}`}
+                  onClick={() => updateAnswer(i, { chosen: null, response: 'none' })}
+                >
+                  None of these stands out
+                </button>
+                <button
+                  type="button"
+                  className={`hour-review-choice ${answer.response === 'skip' ? 'is-active' : ''}`}
+                  onClick={() => updateAnswer(i, { chosen: null, response: 'skip' })}
                 >
                   Not sure
                 </button>

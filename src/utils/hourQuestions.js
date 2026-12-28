@@ -48,6 +48,56 @@ export const RISING_FIT_OPTIONS = [
   { value: 'skip',     label: 'Not sure' },
 ]
 
+export const YEAR_CHECK_OPTIONS = [
+  { value: 'yes',  label: 'Yes, that year stands out' },
+  { value: 'no',   label: 'No, it was fairly ordinary' },
+  { value: 'skip', label: 'Not sure' },
+]
+
+export const RISING_PROMPT = 'When people first meet you, how do you tend to come across?'
+
+/** Lay-voiced "go deeper" year check. No astrology mechanics in the ask. */
+export function buildYearQuestion(year) {
+  return {
+    id:   `year-${year}`,
+    kind: 'yearCheck',
+    year,
+    prompt: `Think back to ${year}. Did life clearly turn a corner around then? A move, an ending, a big beginning, a change in what you do.`,
+    options: YEAR_CHECK_OPTIONS,
+  }
+}
+
+/** Progressed-Moon chapter-turn period, asked as plain life memory. */
+export function buildPeriodQuestion(year) {
+  return {
+    id:   `period-${year}`,
+    kind: 'periodCheck',
+    year,
+    prompt: `Between about ${year - 1} and ${year + 1}, did life feel like one chapter closed and another opened? Maybe home, work, or who was around you changed.`,
+    options: YEAR_CHECK_OPTIONS,
+  }
+}
+
+/**
+ * Forced-choice card between chapter-turn periods. Asked as a ranking, not
+ * a rating, because looking back everything tends to feel significant. The
+ * prompt anchors to outward change (home, work, people) rather than felt
+ * significance for the same reason.
+ */
+export function buildPeriodChoiceQuestion(years) {
+  return {
+    id:    `period-choice-${years.join('-')}`,
+    kind:  'periodChoice',
+    years,
+    prompt: 'Of these stretches, pick the one when life changed the most on the outside. Think of where you lived, what you did, or who was around you.',
+    options: [
+      ...years.map(year => ({ value: String(year), label: `Around ${year - 1} to ${year + 1}` })),
+      { value: 'none', label: 'None of these stands out' },
+      { value: 'skip', label: 'Not sure' },
+    ],
+  }
+}
+
 // ── Builder rules ────────────────────────────────────────────────────────────
 
 export const MAX_QUESTIONS       = 7
@@ -90,7 +140,7 @@ export function buildQuestions({ segments, moonBoundary }) {
         kind:    'risingFit',
         sign:    c.sign,
         symbol:  c.symbol,
-        prompt:  'When people first meet you, how do you tend to come across?',
+        prompt:  RISING_PROMPT,
         copy:    RISING_FIRST_IMPRESSIONS[c.sign],
         options: RISING_FIT_OPTIONS,
       })

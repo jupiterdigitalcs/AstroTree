@@ -191,8 +191,10 @@
   transition: border-color 0.2s, background 0.2s;
 }
 
-.hour-part-btn:hover {
-  border-color: rgba(201, 168, 76, 0.35);
+@media (hover: hover) {
+  .hour-part-btn:hover {
+    border-color: rgba(201, 168, 76, 0.35);
+  }
 }
 
 .hour-part-btn.is-active {
@@ -276,8 +278,10 @@
   transition: background 0.15s;
 }
 
-.hour-city-option:hover {
-  background: rgba(201, 168, 76, 0.08);
+@media (hover: hover) {
+  .hour-city-option:hover {
+    background: rgba(201, 168, 76, 0.08);
+  }
 }
 
 .hour-city-name {
@@ -436,6 +440,13 @@
   margin: 0 0 1.5rem;
 }
 
+.hour-question-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .hour-question-prompt {
   font-family: 'Cinzel', serif;
   font-size: 1.15rem;
@@ -483,9 +494,13 @@
   transition: border-color 0.2s, background 0.2s;
 }
 
-.hour-option-btn:hover {
-  border-color: rgba(201, 168, 76, 0.5);
-  background: rgba(201, 168, 76, 0.06);
+/* Hover styles only on devices that truly hover — on touch, tapped
+   buttons keep :hover and the highlight "sticks" into the next question */
+@media (hover: hover) {
+  .hour-option-btn:hover {
+    border-color: rgba(201, 168, 76, 0.5);
+    background: rgba(201, 168, 76, 0.06);
+  }
 }
 
 .hour-option-btn--skip {
@@ -666,6 +681,13 @@
   margin: 0 0 0.85rem;
 }
 
+.hour-result-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
 .hour-result-cta {
   display: inline-block;
   font-family: 'Cinzel', serif;
@@ -768,8 +790,10 @@
   transition: border-color 0.2s, color 0.2s;
 }
 
-.hour-review-choice:hover {
-  border-color: rgba(201, 168, 76, 0.4);
+@media (hover: hover) {
+  .hour-review-choice:hover {
+    border-color: rgba(201, 168, 76, 0.4);
+  }
 }
 
 .hour-review-choice.is-active {
