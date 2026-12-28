@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import AnswerReview from './AnswerReview.jsx'
+import { buildJourneyUrl } from '../../utils/journeyParams.js'
 
 const TIER_COPY = {
   strong: 'Your answers pointed in one clear direction. We would call this a confident window, though only a birth record can settle it for good.',
@@ -111,7 +112,11 @@ export default function HourResult({ result, person, prep, submission, onRescore
             <a className="hour-result-cta" href="/">Open AstroDig</a>
             <a
               className="hour-result-cta"
-              href={`/journey?birthdate=${person.birthdate}&birthTime=${minuteToHHMM24(Math.round((window.startMinute + window.endMinute) / 2))}`}
+              href={buildJourneyUrl({
+                birthdate: person.birthdate,
+                birthTime: minuteToHHMM24(Math.round((window.startMinute + window.endMinute) / 2)),
+                tz:        person.place?.tz,
+              })}
             >
               See My Journey
             </a>

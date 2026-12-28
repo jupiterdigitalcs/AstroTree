@@ -1,20 +1,19 @@
 'use client'
 
 import { useState } from 'react'
-
-/** Prefill from URL params (used by The Hour's result handoff) */
-function paramOr(name, pattern, fallback) {
-  if (typeof window === 'undefined') return fallback
-  const value = new URLSearchParams(window.location.search).get(name)
-  return value && pattern.test(value) ? value : fallback
-}
+import { parseJourneyParams } from '../../utils/journeyParams.js'
 
 export default function JourneyEntry({ onSubmit, error }) {
+  // Prefill from URL params (used by The Hour's result handoff)
+  const [prefill] = useState(() => parseJourneyParams(typeof window === 'undefined' ? '' : window.location.search))
   const [name,      setName]      = useState('')
-  const [birthdate, setBirthdate] = useState(() => paramOr('birthdate', /^\d{4}-\d{2}-\d{2}$/, ''))
-  const [birthTime, setBirthTime] = useState(() => paramOr('birthTime', /^\d{2}:\d{2}$/, ''))
-  const [showTime,  setShowTime]  = useState(() => !!paramOr('birthTime', /^\d{2}:\d{2}$/, ''))
+  const [birthdate, setBirthdate] = useState(prefill.birthdate ?? '')
+  const [birthTime, setBirthTime] = useState(prefill.birthTime ?? '')
+  const [showTime,  setShowTime]  = useState(!!prefill.birthTime)
   const [loading,   setLoading]   = useState(false)
+
+  // The birthplace timezone only applies while this is still the person from The Hour
+  const birthplaceTz = birthdate === prefill.birthdate ? prefill.tz : null
 
   const today = new Date().toISOString().split('T')[0]
 
@@ -23,8 +22,8 @@ export default function JourneyEntry({ onSubmit, error }) {
     if (!birthdate || loading) return
     setLoading(true)
 
-    // Auto-detect timezone from browser
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    // Birthplace timezone if we have one, otherwise auto-detect from browser
+    const tz = birthplaceTz ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
     await onSubmit({
       name:          name.trim() || null,
@@ -103,7 +102,9 @@ export default function JourneyEntry({ onSubmit, error }) {
                 onChange={e => setBirthTime(e.target.value)}
               />
               <p className="journey-field-hint">
-                Your timezone is detected automatically from your browser.
+                {birthplaceTz
+                  ? 'Using the timezone of the birthplace you entered.'
+                  : 'Your timezone is detected automatically from your browser.'}
               </p>
             </div>
           )}

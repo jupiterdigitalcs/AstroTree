@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import JourneyEntry     from './JourneyEntry.jsx'
 import TransitRiver     from './TransitRiver.jsx'
 import { apiUrl } from '../../utils/apiBase.js'
+import { parseJourneyParams } from '../../utils/journeyParams.js'
 
 export default function JourneyPage() {
   const [phase,       setPhase]       = useState('entry') // 'entry' | 'loading' | 'river'
@@ -17,17 +18,14 @@ export default function JourneyPage() {
   // journey directly instead of landing them on a prefilled entry form
   useEffect(() => {
     if (autoStarted.current) return
-    const params    = new URLSearchParams(window.location.search)
-    const birthdate = params.get('birthdate')
-    const birthTime = params.get('birthTime')
-    if (!birthdate || !/^\d{4}-\d{2}-\d{2}$/.test(birthdate)) return
+    const { birthdate, birthTime, tz } = parseJourneyParams(window.location.search)
+    if (!birthdate) return
     autoStarted.current = true
-    const hasTime = !!birthTime && /^\d{2}:\d{2}$/.test(birthTime)
     handleSubmit({
       name:          null,
       birthdate,
-      birthTime:     hasTime ? birthTime : null,
-      birthTimezone: hasTime ? Intl.DateTimeFormat().resolvedOptions().timeZone : null,
+      birthTime,
+      birthTimezone: birthTime ? (tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone) : null,
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
