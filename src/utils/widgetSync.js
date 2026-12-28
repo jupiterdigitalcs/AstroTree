@@ -12,6 +12,7 @@
 
 import { isNativeApp } from './platform.js'
 import { apiUrl } from './apiBase.js'
+import { getCurrentMembers, hasDeceasedMembers } from './currentMembers.js'
 import { getGroupHeadline, getMoodWord } from '../components/current/currentData.js'
 
 const FORECAST_DAYS = 7
@@ -29,16 +30,21 @@ export async function syncWidgetForecast(nodes, chartName) {
   const bridge = widgetBridge()
   if (!bridge) return
 
-  const members = (nodes ?? [])
-    .filter(n => n.data?.birthdate)
-    .map(n => ({
-      id:            n.id,
-      name:          n.data.name ?? 'Unknown',
-      birthdate:     n.data.birthdate,
-      birthTime:     n.data.birthTime ?? null,
-      birthTimezone: n.data.birthTimezone ?? null,
-    }))
-  if (members.length === 0) return
+  const members = getCurrentMembers(nodes)
+  if (members.length === 0) {
+    // Nobody living left in the chart: clear the old forecast so the widget
+    // doesn't keep showing one that includes someone now marked deceased
+    if (hasDeceasedMembers(nodes)) {
+      await bridge.setForecast({
+        forecast: JSON.stringify({
+          chartName: chartName || 'Your circle',
+          updatedAt: new Date().toISOString(),
+          entries:   [],
+        }),
+      }).catch(err => console.warn('[widgetSync] clear failed:', err))
+    }
+    return
+  }
 
   try {
     const res = await fetch(apiUrl('/api/current'), {

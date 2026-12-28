@@ -19,6 +19,7 @@ function sanitizeNode(node) {
       birthdate: typeof data.birthdate === 'string' && BIRTHDATE_RE.test(data.birthdate)
         ? data.birthdate : '',
       birthTimezone: typeof data.birthTimezone === 'string' ? data.birthTimezone.slice(0, 100) : undefined,
+      deceased: data.deceased === true ? true : undefined,
     },
   }
 }

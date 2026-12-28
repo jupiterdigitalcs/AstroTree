@@ -309,6 +309,7 @@ export default function EditMemberPanel({
   const hasTzWarnings = timezoneWarnings.length > 0 && !tzConfirmed
   const [showTzSection, setShowTzSection] = useState(!!birthTimezone || timezoneWarnings.length > 0)
   const [connSearch,    setConnSearch]    = useState('')
+  const deceased = !!node.data.deceased
   const [savedFlash,    setSavedFlash]    = useState(false)
   const savedTimerRef = useRef(null)
   const connSectionRef = useRef(null)
@@ -327,6 +328,11 @@ export default function EditMemberPanel({
     const ebt = overrides.exactBirthTime !== undefined ? overrides.exactBirthTime : exactBirthTime
     const btz = overrides.birthTimezone  !== undefined ? overrides.birthTimezone  : birthTimezone
     onUpdate(node.id, { name: n, birthdate: bd, birthTime: bt, exactBirthTime: ebt, birthTimezone: btz }, { keepOpen: true })
+    showSaved()
+  }
+
+  function toggleDeceased() {
+    onUpdate(node.id, { deceased: !deceased }, { keepOpen: true })
     showSaved()
   }
 
@@ -706,6 +712,22 @@ export default function EditMemberPanel({
           )}
         </>
       )}
+
+      <div className="deceased-row">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={deceased}
+          className="deceased-switch"
+          onClick={toggleDeceased}
+        >
+          <span>Deceased</span>
+          <span className="deceased-switch-track" aria-hidden="true" />
+        </button>
+        {deceased && (
+          <p className="deceased-hint">Left out of The Current. Still part of your tree and insights.</p>
+        )}
+      </div>
 
       {error && <p className="form-error">{error}</p>}
       </>

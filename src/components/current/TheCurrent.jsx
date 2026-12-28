@@ -8,6 +8,7 @@ import QuickHitsCard   from './QuickHitsCard'
 import BabyMoodsCard   from './BabyMoodsCard'
 import CarryingCard    from './CarryingCard'
 import { apiUrl } from '../../utils/apiBase.js'
+import { getCurrentMembers, hasDeceasedMembers } from '../../utils/currentMembers.js'
 
 const MONTH_NAMES = [
   'January','February','March','April','May','June',
@@ -41,16 +42,12 @@ export default function TheCurrent({ nodes, edges, entitlements }) {
   const [retryTick, setRetryTick] = useState(0)
   const cacheRef = useRef({ key: null, data: null, fetchedAt: null })
 
-  // Extract member data from tree nodes
-  const members = (nodes ?? [])
-    .filter(n => n.data?.birthdate)
-    .map(n => ({
-      id:            n.id,
-      name:          n.data.name ?? 'Unknown',
-      birthdate:     n.data.birthdate,
-      birthTime:     n.data.birthTime ?? null,
-      birthTimezone: n.data.birthTimezone ?? null,
-    }))
+  // Living, dated members only
+  const members     = getCurrentMembers(nodes)
+  const hasDeceased = hasDeceasedMembers(nodes)
+
+  // Ids included so swapping between same-birthday members still refetches
+  const memberKey = members.map(m => `${m.id}:${m.birthdate}`).sort().join(',')
 
   useEffect(() => {
     if (members.length === 0) {
@@ -59,10 +56,6 @@ export default function TheCurrent({ nodes, edges, entitlements }) {
     }
 
     const today = new Date().toISOString().split('T')[0]
-    const memberKey = members
-      .map(m => m.birthdate)
-      .sort()
-      .join(',')
     const cacheKey = `${today}:${memberKey}`
 
     // Skip fetch if we already have data for today + same members
@@ -100,7 +93,7 @@ export default function TheCurrent({ nodes, edges, entitlements }) {
 
     return () => { cancelled = true }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [members.map(m => m.birthdate).sort().join(','), retryTick])
+  }, [memberKey, retryTick])
 
   // ── Empty state ──────────────────────────────────────────────────────────
 
@@ -108,7 +101,9 @@ export default function TheCurrent({ nodes, edges, entitlements }) {
     return (
       <div className="current-empty">
         <p className="current-empty-text">
-          Add members with birthdates to see what the sky is doing for your group right now.
+          {hasDeceased
+            ? 'The Current follows the sky for living members. Everyone in this chart is still part of your tree and insights.'
+            : 'Add members with birthdates to see what the sky is doing for your group right now.'}
         </p>
       </div>
     )
@@ -184,6 +179,10 @@ export default function TheCurrent({ nodes, edges, entitlements }) {
           <span className="current-updated">{formatUpdated(cacheRef.current.fetchedAt)}</span>
         )}
       </p>
+
+      {hasDeceased && (
+        <p className="current-living-note">Reflects the living members of your chart</p>
+      )}
 
       <HeadlineCard natalTargets={natalTargets} mood={mood} />
       <MoodGauge mood={mood} />
