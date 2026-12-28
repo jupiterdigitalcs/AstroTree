@@ -31,7 +31,7 @@ Live at astrodig.com:
 - Four visualization modes: tree (React Flow), zodiac wheel, constellation (force-directed), tables (sortable grid)
 - The DIG: Wrapped-style personality story with swipeable slides (free users see 3, celestial see all); element-mood slides have animated particle backdrops
 - The Current: live group transit analysis tab inside Insights (Beta, Celestial); mood gauge has a data-driven aurora
-- Deceased switch in EditMemberPanel (`node.data.deceased`): leaves the person out of live-sky features only (The Current, iOS widget) via `getCurrentMembers` in `src/utils/currentMembers.js`. They stay in the tree, insights, DIG and Eras, with no marker shown. Any new transit feature should use that helper.
+- Deceased switch in EditMemberPanel (`node.data.deceased`; when unset, assumed at age 100+ by `isDeceased()`, and an explicit true/false always wins): leaves the person out of live-sky features only (The Current, iOS widget) via `getCurrentMembers` in `src/utils/currentMembers.js`. They stay in the tree, insights, DIG and Eras, with no marker shown. Any new transit feature should use that helper.
 - Eras: timeline view inside Insights (Beta) — members by birth year against Pluto generation bands; FREE but sign-in gated (the account-creation incentive); needs 2+ dated members to appear
 - Welcome card reveals the visitor's sun sign live as they type their birthday; shows tonight's real moon phase (src/utils/moonTonight.js)
 - Entrance animations: tree cascades by generation (--gen CSS var per node/edge, triggered via useNodesInitialized — do NOT start canvas animations at mount, React Flow measures nodes hidden first), constellation draws in, zodiac markers fly from center in ring waves (mount-window gated so ring toggles aren't delayed)

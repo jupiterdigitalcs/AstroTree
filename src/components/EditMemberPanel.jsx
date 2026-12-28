@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { DateInput } from './DateInput.jsx'
 import { PlanetSign } from './PlanetSign.jsx'
+import { isDeceased } from '../utils/currentMembers.js'
 
 // City/state → IANA timezone lookup.
 // Each entry has an array of search terms (all lowercase, full words/phrases).
@@ -309,7 +310,8 @@ export default function EditMemberPanel({
   const hasTzWarnings = timezoneWarnings.length > 0 && !tzConfirmed
   const [showTzSection, setShowTzSection] = useState(!!birthTimezone || timezoneWarnings.length > 0)
   const [connSearch,    setConnSearch]    = useState('')
-  const deceased = !!node.data.deceased
+  const deceased        = isDeceased(node.data)
+  const deceasedAssumed = deceased && typeof node.data.deceased !== 'boolean'
   const [savedFlash,    setSavedFlash]    = useState(false)
   const savedTimerRef = useRef(null)
   const connSectionRef = useRef(null)
@@ -725,7 +727,9 @@ export default function EditMemberPanel({
           <span className="deceased-switch-track" aria-hidden="true" />
         </button>
         {deceased && (
-          <p className="deceased-hint">Left out of The Current. Still part of your tree and insights.</p>
+          <span className="deceased-hint">
+            {deceasedAssumed ? 'Assumed from age. Tap to change.' : 'Left out of The Current'}
+          </span>
         )}
       </div>
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getCurrentMembers, hasDeceasedMembers } from './currentMembers.js'
+import { getCurrentMembers, hasDeceasedMembers, isDeceased } from './currentMembers.js'
 
 const node = (id, data) => ({ id, data: { name: id, birthdate: '1950-01-01', ...data } })
 
@@ -24,5 +24,25 @@ describe('getCurrentMembers', () => {
 describe('hasDeceasedMembers', () => {
   it('is true when someone dated is deceased', () => {
     expect(hasDeceasedMembers([node('a'), node('b', { deceased: true })])).toBe(true)
+  })
+})
+
+describe('isDeceased', () => {
+  const today = new Date(2026, 11, 28)
+
+  it('assumes deceased from the 100th birthday on', () => {
+    expect(isDeceased({ birthdate: '1926-12-28' }, today)).toBe(true)
+    expect(isDeceased({ birthdate: '1926-12-29' }, today)).toBe(false)
+    expect(isDeceased({ birthdate: '1850-03-01' }, today)).toBe(true)
+  })
+
+  it('lets an explicit choice win over age', () => {
+    expect(isDeceased({ birthdate: '1920-01-01', deceased: false }, today)).toBe(false)
+    expect(isDeceased({ birthdate: '1990-01-01', deceased: true }, today)).toBe(true)
+  })
+
+  it('does not guess without a birthdate', () => {
+    expect(isDeceased({ birthdate: '' }, today)).toBe(false)
+    expect(isDeceased(undefined, today)).toBe(false)
   })
 })

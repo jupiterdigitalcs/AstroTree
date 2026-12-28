@@ -57,3 +57,23 @@ test('marking someone deceased removes them from The Current only', async ({ pag
   expect(await page.locator('.astro-node').count()).toBe(treeCount)
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/current.png` })
 })
+
+test('someone born over 100 years ago starts as deceased and can be switched off', async ({ page }) => {
+  await page.goto('/')
+  const onboarding = page.locator('.cosmic-onboarding')
+  await onboarding.getByPlaceholder('e.g. Alex Rivera').fill('Great Gran')
+  await onboarding.getByPlaceholder('MM').fill('06')
+  await onboarding.getByPlaceholder('DD').fill('15')
+  await onboarding.getByPlaceholder('YYYY').fill('1905')
+  await onboarding.getByRole('button', { name: /^start .*chart/i }).click()
+
+  const sheet = openSheet(page)
+  await sheet.locator('.member-pill').first().click()
+  const toggle = sheet.getByRole('switch', { name: 'Deceased' })
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  await expect(sheet.locator('.deceased-hint')).toContainText('Assumed from age')
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/assumed.png` })
+
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+})

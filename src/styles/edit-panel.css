@@ -1175,26 +1175,34 @@
 }
 
 /* ── Deceased switch (EditMemberPanel) ────────────────────────────────────── */
-.deceased-switch {
+.deceased-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 44px;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.deceased-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
   padding: 0;
   background: none;
   border: none;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.72rem;
+  line-height: 1;
   color: var(--text-muted);
   cursor: pointer;
 }
+/* Larger tap area without taking up layout space */
+.deceased-switch::before { content: ''; position: absolute; inset: -10px -8px; }
 .deceased-switch-track {
   position: relative;
-  flex-shrink: 0;
-  width: 36px;
-  height: 20px;
-  border-radius: 10px;
+  width: 28px;
+  height: 16px;
+  border-radius: 8px;
   background: rgba(255,255,255,0.12);
   transition: background 0.2s;
 }
@@ -1203,12 +1211,12 @@
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: #fff;
   transition: transform 0.2s;
 }
 .deceased-switch[aria-checked="true"] .deceased-switch-track { background: var(--gold); }
-.deceased-switch[aria-checked="true"] .deceased-switch-track::after { transform: translateX(16px); }
-.deceased-hint { margin: 0; font-size: 0.7rem; color: var(--text-muted); }
+.deceased-switch[aria-checked="true"] .deceased-switch-track::after { transform: translateX(12px); }
+.deceased-hint { font-size: 0.66rem; line-height: 1.2; color: var(--text-muted); min-width: 0; }
